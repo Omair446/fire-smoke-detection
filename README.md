@@ -1,5 +1,7 @@
 # Fire & Smoke Detection with YOLO26 and OpenCV
 
+**[Live demo](https://omair446.github.io/fire-smoke-detection/)**: runs the model in your browser, on a phone too. Nothing is uploaded.
+
 Detects **fire** and **smoke** in photos, video files, webcams and CCTV/RTSP streams. A YOLO26 model,
 trained on the D-Fire dataset (21,527 images), finds the regions. On top of it sits an alarm layer that
 ignores one-frame false alarms, saves a snapshot of every alarm, writes an event log and can send the
@@ -79,9 +81,8 @@ Full numbers: `docs/test_report.json`; training curves: `docs/training/`.
 
 ### On a phone (no laptop needed)
 
-1. **Try it instantly:** open the browser demo, https://claude.ai/artifact/5hFVEYigick6VVATM1ggXt
-   (private to you until you share it from claude.ai). The model runs inside your phone's browser;
-   pick a photo or a video.
+1. **Try it instantly:** open the live demo, https://omair446.github.io/fire-smoke-detection/ .
+   The model runs inside your phone's browser; pick a photo or a video.
 2. **Run the full app in Google Colab:** upload `fire-smoke-detection.zip` to Colab, then run
    ```
    !unzip -q fire-smoke-detection.zip
@@ -259,7 +260,7 @@ fire-smoke-detection/
 ├── notebooks/FireSmoke_Train_Kaggle_Colab.ipynb
 ├── weights/                  trained models
 ├── samples/                  test images and a demo clip (never used in training)
-├── docs/                     result figures
+├── docs/                     live demo (GitHub Pages) + result figures
 └── requirements.txt
 ```
 

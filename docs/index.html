@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fire and smoke detector</title>
+<meta name="claude:search" content="A fire and smoke detector that runs a YOLO26 object-detection model inside the browser. Pick a photo or a video and it draws boxes around flames and smoke, gives a verdict, and for videos raises a time-based alarm shown on a timeline. Similar to a CCTV fire alarm or a computer-vision demo app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4b565d,#a3b3bc);--panel:light-dark(#e3ecf0,#182730);--line:light-dark(#c8d5dc,#2b3d47);--fire:#e3120b;--smoke:#2e6f8e;--ok:light-dark(#1d7347,#58c28b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,.btn{font:600 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;cursor:pointer}
+:focus-visible{outline:3px solid var(--smoke);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;padding-top:0;padding-bottom:18px}
+.tab{background:var(--fire);color:#fff;font:600 13px Inter,sans-serif;padding:6px 12px;margin-bottom:14px;display:inline-block}
+header h1{font-size:clamp(32px,5vw,48px);flex:1 1 420px}
+header p{margin:0;color:var(--mut);flex:1 1 320px;max-width:520px}
+</style>
+<header>
+  <div class="wrap">
+    <div style="flex-basis:100%"><span class="tab">Computer vision demo</span></div>
+    <h1>Fire &amp; smoke detector</h1>
+    <p>A YOLO26 model trained on the D-Fire dataset. It runs on this device: your photos and videos are never uploaded.</p>
+  </div>
+</header>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;padding:24px 0 36px}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border-radius:10px;position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden}
+.stage canvas,.stage video{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.stage .vbox{position:relative;display:none}
+.stage .vbox canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none}
+#status{position:absolute;left:12px;bottom:12px;background:rgba(16,25,30,.82);color:#fff;font-size:14px;padding:6px 10px;border-radius:6px}
+#status:empty{display:none}
+.side{display:flex;flex-direction:column;gap:16px}
+.verdict{border-radius:10px;padding:16px 18px;color:#fff;background:#59656c}
+.verdict b{display:block;font:600 26px/1.1 "Source Serif 4",Georgia,serif}
+.verdict span{font-size:15px;opacity:.95}
+.v-fire{background:var(--fire)}.v-smoke{background:var(--smoke)}.v-clear{background:#1d7347}
+.pick{display:flex;gap:10px;flex-wrap:wrap}
+.pick label{background:var(--ink);color:var(--bg);padding:10px 18px;display:inline-flex;align-items:center}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.samples{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.samples button{padding:0;border:2px solid transparent;background:var(--panel);overflow:hidden;aspect-ratio:16/10;position:relative}
+.samples button[aria-pressed=true]{border-color:var(--fire)}
+.samples img{width:100%;height:100%;object-fit:cover;display:block}
+.samples small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font:500 11px Inter,sans-serif;padding:2px}
+.ctl label{display:flex;justify-content:space-between;font-weight:500;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.switch{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--mut);cursor:pointer}
+.switch b{color:var(--ink);font-weight:600}
+.switch input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--fire);flex:none}
+.ctl input[type=range]{width:100%;height:32px;accent-color:var(--fire)}
+.list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.muted{color:var(--mut);font-size:14px;margin:0}
+.timeline{display:flex;height:34px;border-radius:6px;overflow:hidden;background:var(--panel);cursor:pointer}
+.timeline i{flex:1;display:block}
+.alarmband{display:flex;height:8px;margin-top:3px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.alarmband i{flex:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+#videoPanel{display:none}
+</style>
+<main class="wrap">
+  <section class="tool" aria-label="Detector">
+    <div class="stage" id="stage">
+      <canvas id="view" width="640" height="360" aria-label="Detection result"></canvas>
+      <div class="vbox" id="vbox"><video id="video" playsinline muted controls preload="auto"></video><canvas id="overlay"></canvas></div>
+      <div id="status">Loading the model…</div>
+    </div>
+    <div class="side">
+      <div class="verdict" id="verdict"><b>Getting ready</b><span>The model loads once, then works offline.</span></div>
+      <div class="pick">
+        <label class="btn" for="file">Choose photo or video</label>
+        <input id="file" type="file" accept="image/*,video/*">
+      </div>
+      <div>
+        <p class="muted" style="margin-bottom:6px">Or try a test image the model never saw in training:</p>
+        <div class="samples" id="samples"></div>
+      </div>
+      <div class="ctl two">
+        <div><label for="fconf"><span>Fire threshold</span><output id="fOut">0.25</output></label>
+        <input id="fconf" type="range" min="0.05" max="0.9" step="0.05" value="0.25"></div>
+        <div><label for="sconf"><span>Smoke threshold</span><output id="sOut">0.35</output></label>
+        <input id="sconf" type="range" min="0.05" max="0.9" step="0.05" value="0.35"></div>
+      </div>
+      <label class="switch"><input id="tiles" type="checkbox" checked><span><b>Fine detail</b> also checks four overlapping tiles for fire, so thin fire lines and small distant flames are found. A tile only counts where the full photo shows a faint fire too. About 5 times slower.</span></label>
+      <div id="videoPanel">
+        <p class="muted" style="margin-bottom:6px">Video timeline: tap to jump</p>
+        <div class="timeline" id="timeline"></div>
+        <div class="alarmband" id="alarmband"></div>
+        <div class="legend"><span><i class="dot" style="background:var(--fire)"></i>fire</span><span><i class="dot" style="background:var(--smoke)"></i>smoke only</span><span><i class="dot" style="background:#111"></i>alarm on (bottom strip)</span></div>
+      </div>
+      <ul class="list" id="list"></ul>
+    </div>
+  </section>
+</main>
+
+<style>
+.facts{background:var(--panel);padding:36px 0}
+.facts h2{font-size:clamp(26px,3.6vw,36px);max-width:900px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:24px 0}
+@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.figs div{border-top:3px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 clamp(30px,4vw,44px)/1 "Source Serif 4",Georgia,serif}
+.figs span{font-size:14px;color:var(--mut)}
+.bars{display:grid;gap:10px;max-width:760px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:15px}
+.bar .track{background:var(--bg);height:14px;border-radius:7px;overflow:hidden}
+.bar .fill{height:100%}
+.facts p{max-width:760px}
+</style>
+<section class="facts">
+  <div class="wrap">
+    <h2>With fine detail on, it flags 9 in 10 fire photos it has never seen</h2>
+    <div class="figs">
+      <div><b>89.6%</b><span>of fire photos flagged with fine detail on (84.8% without)</span></div>
+      <div><b>60.5%</b><span>of test photos with smoke flagged as smoke</span></div>
+      <div><b>4.3%</b><span>of clean photos gave a false alarm with fine detail (3.6% without)</span></div>
+      <div><b>0.58</b><span>mAP50 on 4,306 held-out test images</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="margin-top:18px">Starter model: YOLO26n trained for 75 minutes on a 2-core CPU (4 epochs, 6,000 photos). Fine-detail figures come from a 1,000-photo sample of the D-Fire test split; the rest come from all 4,306 test photos, at the fire 0.25 / smoke 0.35 thresholds. For video, the alarm also needs the class in 60% of frames over 1.5 seconds. Thin or distant smoke and bright clouds are its weak spots. Retraining on a GPU with the project's notebook should raise every number here.</p>
+  </div>
+</section>
+
+<style>
+.how{padding:36px 0 48px}
+.how h2{font-size:clamp(26px,3.6vw,36px)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:20px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{border-left:3px solid var(--fire);padding-left:14px}
+.steps b{display:block;margin-bottom:4px}
+footer{border-top:1px solid var(--line);padding:18px 0 28px;font-size:14px;color:var(--mut)}
+</style>
+<section class="how">
+  <div class="wrap">
+    <h2>One odd frame does not set off the alarm</h2>
+    <div class="steps">
+      <div><b>Each frame is checked</b>The image is letterboxed to 416 px and YOLO26 finds fire and smoke boxes with a confidence score. With fine detail on, four overlapping tiles are checked for fire too.</div>
+      <div><b>Boxes are filtered</b>Overlapping boxes of the same class are merged, and anything under the confidence threshold is dropped.</div>
+      <div><b>Evidence is pooled</b>For video, the last 1.5 seconds are kept. A class must appear in 60% of those frames.</div>
+      <div><b>The alarm switches</b>It turns on once that holds and turns off only when the class has almost gone, so it does not flicker.</div>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap">Model fire_smoke_yolo26n (416 px) · trained with Ultralytics YOLO (AGPL-3.0) on D-Fire (CC0-1.0) · ONNX Runtime Web · a demo, not a certified safety device. · <a href="https://github.com/Omair446/fire-smoke-detection" style="color:inherit">Code on GitHub</a></div></footer>
+
+<script src="ort.wasm.min.js"></script>
+<script>
+{
+const S = 416, NAMES = ["smoke", "fire"], COL = {fire: "#e3120b", smoke: "#2e6f8e"}, MODEL_B64_BYTES = 13008316;
+const SAMPLES = [{"label": "Indoor fire", "src": "samples/indoor_fire.jpg", "thumb": "samples/indoor_fire_thumb.jpg"}, {"label": "Grass fire", "src": "samples/grass_fire_and_smoke.jpg", "thumb": "samples/grass_fire_and_smoke_thumb.jpg"}, {"label": "Distant smoke", "src": "samples/distant_smoke.jpg", "thumb": "samples/distant_smoke_thumb.jpg"}, {"label": "Sun, no fire", "src": "samples/sun_haze_no_fire.jpg", "thumb": "samples/sun_haze_no_fire_thumb.jpg"}, {"label": "Video clip", "src": "samples/demo_clip.mp4", "thumb": "samples/demo_clip_thumb.jpg", "video": true}];
+const PER_CLASS = [{"k": "Fire mAP50", "v": 0.528, "c": "#e3120b"}, {"k": "Smoke mAP50", "v": 0.63, "c": "#2e6f8e"}, {"k": "Fire box recall", "v": 0.492, "c": "#e3120b"}, {"k": "Smoke box recall", "v": 0.584, "c": "#2e6f8e"}];
+const $ = id => document.getElementById(id);
+const view = $("view"), vctx = view.getContext("2d"), video = $("video"), overlay = $("overlay"), octx = overlay.getContext("2d");
+const lb = document.createElement("canvas"); lb.width = lb.height = S;
+const lbx = lb.getContext("2d", {willReadFrequently: true});
+const grab = document.createElement("canvas"), gctx = grab.getContext("2d");
+let session = null, th = {fire: 0.25, smoke: 0.35}, state = null, runId = 0;
+
+const status = t => { $("status").textContent = t || ""; };
+const mb = n => (n / 1048576).toFixed(1);
+const fmt = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1); return String(m).padStart(2, "0") + ":" + s.padStart(4, "0"); };
+
+// per-class bars in the facts section
+$("bars").innerHTML = PER_CLASS.map(r => `<div class="bar"><span>${r.k}</span><div class="track"><div class="fill" style="width:${(r.v * 100).toFixed(1)}%;background:${r.c}"></div></div><b>${(r.v * 100).toFixed(0)}%</b></div>`).join("");
+
+async function loadModel() {
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.wasmPaths = new URL("./", location.href).href;
+  // the model ships as base64 text (MODEL_B64_BYTES characters), decoded here into the ONNX bytes
+  const res = await fetch("model.b64.txt");
+  if (!res.ok) throw new Error("model file: HTTP " + res.status);
+  const reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    status(`Loading the model: ${mb(got)} of ${mb(MODEL_B64_BYTES)} MB`);
+  }
+  const all = new Uint8Array(got); let o = 0;
+  for (const p of parts) { all.set(p, o); o += p.length; }
+  const bin = atob(new TextDecoder().decode(all).trim()), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  status("Starting the detector…");
+  session = await ort.InferenceSession.create(buf, {executionProviders: ["wasm"], graphOptimizationLevel: "all"});
+}
+
+function prep(src, sx, sy, w, h) {
+  const r = Math.min(S / w, S / h), nw = Math.round(w * r), nh = Math.round(h * r);
+  const px = Math.round((S - nw) / 2 - 0.1), py = Math.round((S - nh) / 2 - 0.1);
+  lbx.fillStyle = "rgb(114,114,114)"; lbx.fillRect(0, 0, S, S);
+  lbx.imageSmoothingQuality = "high";
+  lbx.drawImage(src, sx, sy, w, h, px, py, nw, nh);
+  const d = lbx.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = d[j] / 255; f[i + n] = d[j + 1] / 255; f[i + 2 * n] = d[j + 2] / 255; }
+  return {t: new ort.Tensor("float32", f, [1, 3, S, S]), r, px, py};
+}
+
+function iou(a, b) {
+  const w = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1), h = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
+  if (w <= 0 || h <= 0) return 0;
+  const i = w * h;
+  return i / ((a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - i);
+}
+
+// one model pass on the region (sx, sy, w, h) of src; boxes come back in src coordinates
+async function detectRegion(src, sx, sy, w, h) {
+  const m = prep(src, sx, sy, w, h);
+  const out = await session.run({[session.inputNames[0]]: m.t});
+  const o = out[session.outputNames[0]], d = o.data, N = o.dims[2], nc = o.dims[1] - 4, boxes = [];
+  for (let i = 0; i < N; i++) {
+    let best = 0, k = 0;
+    for (let c = 0; c < nc; c++) { const s = d[(4 + c) * N + i]; if (s > best) { best = s; k = c; } }
+    if (best < 0.05) continue;
+    const cx = d[i], cy = d[N + i], bw = d[2 * N + i], bh = d[3 * N + i];
+    boxes.push({label: NAMES[k] || String(k), score: best,
+      x1: sx + Math.max(0, (cx - bw / 2 - m.px) / m.r), y1: sy + Math.max(0, (cy - bh / 2 - m.py) / m.r),
+      x2: sx + Math.min(w, (cx + bw / 2 - m.px) / m.r), y2: sy + Math.min(h, (cy + bh / 2 - m.py) / m.r)});
+  }
+  return nms(boxes);
+}
+
+// one pass: highest score first, drop a box that overlaps a kept box of its class (IoU > 0.5)
+function nms(boxes) {
+  boxes.sort((a, b) => b.score - a.score);
+  const keep = [];
+  for (const b of boxes) {
+    if (keep.every(k => k.label !== b.label || iou(k, b) <= 0.5)) keep.push(b);
+    if (keep.length >= 100) break;
+  }
+  return keep;
+}
+
+// full frame + tiles: a fire box overlapping a kept fire box (IoU > 0.5 or > 30% of the smaller box) is a piece of
+// the same fire seen by another tile, so the kept box grows to cover both; smoke passes through (full frame only)
+const eff = b => b.score - (b.tile ? 0.05 : 0);  // a fire box seen only in a tile needs 0.05 more
+function merge(boxes) {
+  boxes.sort((a, b) => b.score - a.score);
+  const keep = [];
+  for (const b of boxes) {
+    const k = b.label === "fire" && keep.find(k => {
+      if (k.label !== "fire") return false;
+      const w = Math.min(k.x2, b.x2) - Math.max(k.x1, b.x1), h = Math.min(k.y2, b.y2) - Math.max(k.y1, b.y1);
+      if (w <= 0 || h <= 0) return false;
+      const small = Math.min((b.x2 - b.x1) * (b.y2 - b.y1), (k.x2 - k.x1) * (k.y2 - k.y1));
+      return iou(k, b) > 0.5 || (w * h) / Math.max(small, 1) > 0.3;
+    });
+    if (k) { k.x1 = Math.min(k.x1, b.x1); k.y1 = Math.min(k.y1, b.y1); k.x2 = Math.max(k.x2, b.x2); k.y2 = Math.max(k.y2, b.y2); }
+    else keep.push({...b});
+  }
+  return keep;
+}
+
+// same windows as the Python tool: 2x2 overlapping tiles (3x3 above 1600 px), 25% overlap
+function tiles(w, h) {
+  const n = Math.max(w, h) > 1600 ? 3 : 2, o = 0.25;
+  const tw = Math.round(w / (n - (n - 1) * o)), th = Math.round(h / (n - (n - 1) * o)), out = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++)
+    out.push([Math.round(i * (w - tw) / (n - 1)), Math.round(j * (h - th) / (n - 1)), tw, th]);
+  return out;
+}
+
+// tiles look for fire only (zoomed-in fog and cloud look like smoke), and a fire box seen only in a tile needs
+// 0.05 more confidence: it is ranked and shown by score - 0.05
+// a tile's fire box is kept only where the full frame also shows at least a faint fire (>= 0.10): a bright sun,
+// zoomed in, can look like flame, but the full view then shows no fire at all
+const touches = (a, b) => Math.min(a.x2, b.x2) > Math.max(a.x1, b.x1) && Math.min(a.y2, b.y2) > Math.max(a.y1, b.y1);
+async function detect(src, w, h) {
+  let all = await detectRegion(src, 0, 0, w, h);
+  if (!$("tiles").checked) return all;
+  const support = all.filter(b => b.label === "fire" && b.score >= 0.10);
+  if (!support.length) return all;
+  for (const [x, y, tw, th] of tiles(w, h)) {
+    const found = (await detectRegion(src, x, y, tw, th)).filter(b => b.label === "fire" && support.some(s => touches(s, b)));
+    all = all.concat(found.map(b => ({...b, tile: true})));
+  }
+  return all;  // merged after the threshold filter, in visible()
+}
+
+function drawBoxes(ctx, dets, w) {
+  const s = Math.max(1, w / 900), lw = Math.max(2, 3 * s), fs = Math.round(15 * s);
+  ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textBaseline = "top";
+  for (const b of dets) {
+    ctx.strokeStyle = COL[b.label] || "#fff"; ctx.lineWidth = lw;
+    ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+    const txt = `${b.label} ${b.score.toFixed(2)}`, tw = ctx.measureText(txt).width + 10 * s, th = fs + 8 * s;
+    const ty = b.y1 - th >= 0 ? b.y1 - th : b.y1;
+    ctx.fillStyle = COL[b.label] || "#333"; ctx.fillRect(b.x1 - lw / 2, ty, tw, th);
+    ctx.fillStyle = "#fff"; ctx.fillText(txt, b.x1 + 5 * s - lw / 2, ty + 4 * s);
+  }
+}
+
+const visible = dets => {
+  const v = dets.filter(b => eff(b) >= (th[b.label] ?? 0.5));
+  return v.some(b => b.tile) ? merge(v) : v;
+};
+
+function setVerdict(kind, title, detail) {
+  const v = $("verdict");
+  v.className = "verdict v-" + kind;
+  v.innerHTML = "<b></b><span></span>";
+  v.querySelector("b").textContent = title; v.querySelector("span").textContent = detail;
+}
+
+function listRows(rows) {
+  const ul = $("list"); ul.innerHTML = "";
+  for (const [color, left, right] of rows) {
+    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"), dot = document.createElement("i");
+    dot.className = "dot"; dot.style.background = color; a.append(dot, document.createTextNode(left)); b.textContent = right;
+    li.append(a, b); ul.append(li);
+  }
+}
+
+function imageVerdict(dets) {
+  const f = dets.filter(b => b.label === "fire"), s = dets.filter(b => b.label === "smoke");
+  if (f.length) setVerdict("fire", "Fire detected", `best confidence ${f[0].score.toFixed(2)}` + (s.length ? ` · smoke ${s[0].score.toFixed(2)}` : ""));
+  else if (s.length) setVerdict("smoke", "Smoke detected", `best confidence ${s[0].score.toFixed(2)}`);
+  else setVerdict("clear", "No fire or smoke", `nothing above the fire ${th.fire.toFixed(2)} / smoke ${th.smoke.toFixed(2)} thresholds`);
+  listRows(dets.map(b => [COL[b.label], b.label, b.score.toFixed(2)]));
+}
+
+function renderImage() {
+  const {img, w, h, dets} = state;
+  view.width = w; view.height = h;
+  vctx.drawImage(img, 0, 0, w, h);
+  const vis = visible(dets);
+  drawBoxes(vctx, vis, w);
+  imageVerdict(vis);
+}
+
+function showImageStage() { $("vbox").style.display = "none"; view.style.display = "block"; $("videoPanel").style.display = "none"; video.pause(); }
+
+async function runImage(bitmap, name) {
+  const my = ++runId;
+  showImageStage();
+  const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * k), h = Math.round(bitmap.height * k);
+  status("Detecting…");
+  const t0 = performance.now();
+  const dets = await detect(bitmap, bitmap.width, bitmap.height);
+  if (my !== runId) return;
+  const ms = performance.now() - t0;
+  state = {kind: "image", img: bitmap, w, h, dets: dets.map(b => ({...b, x1: b.x1 * k, y1: b.y1 * k, x2: b.x2 * k, y2: b.y2 * k})),
+           rerun: () => runImage(bitmap, name)};
+  renderImage();
+  status(`${name} · ${Math.round(ms)} ms on this device${$("tiles").checked ? " · fine detail" : ""}`);
+}
+
+// ---------- video ----------
+function alarmTimeline(frames) {
+  // same rule as the Python tool: 1.5 s window, on at >= 60 % of frames, off at <= 15 %, at least 3 frames
+  const win = 1.5, on = {fire: false, smoke: false}, hist = {fire: [], smoke: []}, events = [], band = [];
+  const t0 = frames.length ? frames[0].t : 0;
+  for (const f of frames) {
+    for (const lab of ["fire", "smoke"]) {
+      const h = hist[lab], best = Math.max(0, ...visible(f.dets).filter(b => b.label === lab).map(b => b.score));
+      h.push([f.t, best]);
+      while (h.length > 3 && h[0][0] < f.t - win) h.shift();
+      const ratio = h.filter(x => x[1] > 0).length / h.length;
+      if (!on[lab] && h.length >= 3 && f.t - t0 >= 0.8 * win && ratio >= 0.6) { on[lab] = true; events.push([f.t, lab, "alarm on", Math.max(...h.map(x => x[1]))]); }
+      else if (on[lab] && ratio <= 0.15) { on[lab] = false; events.push([f.t, lab, "alarm off", 0]); }
+    }
+    band.push(on.fire ? "fire" : on.smoke ? "smoke" : "");
+  }
+  return {events, band};
+}
+
+function renderVideoPanel() {
+  const {frames, duration} = state;
+  const tl = $("timeline"), ab = $("alarmband");
+  tl.innerHTML = frames.map(f => {
+    const v = visible(f.dets), c = v.some(b => b.label === "fire") ? "var(--fire)" : v.some(b => b.label === "smoke") ? "var(--smoke)" : "transparent";
+    return `<i style="background:${c}"></i>`;
+  }).join("");
+  const {events, band} = alarmTimeline(frames);
+  ab.innerHTML = band.map(b => `<i style="background:${b ? "#111" : "transparent"}"></i>`).join("");
+  const firstFire = events.find(e => e[1] === "fire" && e[2] === "alarm on"), firstSmoke = events.find(e => e[1] === "smoke" && e[2] === "alarm on");
+  if (firstFire) setVerdict("fire", "Fire alarm", `raised at ${fmt(firstFire[0])} · ${frames.length} frames checked`);
+  else if (firstSmoke) setVerdict("smoke", "Smoke alarm", `raised at ${fmt(firstSmoke[0])} · ${frames.length} frames checked`);
+  else if (frames.some(f => visible(f.dets).length)) setVerdict("clear", "No alarm", "fire or smoke appeared only briefly, not confirmed");
+  else setVerdict("clear", "No fire or smoke", `${frames.length} frames checked over ${fmt(duration)}`);
+  listRows(events.map(e => [e[1] === "fire" ? COL.fire : COL.smoke, `${fmt(e[0])}  ${e[1]} ${e[2]}`, e[3] ? e[3].toFixed(2) : ""]));
+  drawOverlay();
+}
+
+function nearest(t) {
+  const fr = state.frames; let best = null, bd = 1e9;
+  for (const f of fr) { const d = Math.abs(f.t - t); if (d < bd) { bd = d; best = f; } }
+  return best;
+}
+
+function drawOverlay() {
+  if (!state || state.kind !== "video") return;
+  overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  const f = nearest(video.currentTime);
+  if (f) drawBoxes(octx, visible(f.dets), overlay.width);
+}
+
+const once = (el, ev) => new Promise((ok, bad) => {
+  const done = () => { el.removeEventListener(ev, done); el.removeEventListener("error", fail); ok(); };
+  const fail = () => { el.removeEventListener(ev, done); el.removeEventListener("error", fail); bad(new Error("video could not be read")); };
+  el.addEventListener(ev, done); el.addEventListener("error", fail);
+});
+
+async function runVideo(url, name) {
+  const my = ++runId;
+  view.style.display = "none"; $("vbox").style.display = "block"; $("videoPanel").style.display = "block";
+  listRows([]);
+  setVerdict("idle", "Analysing video", "checking 2 frames per second");
+  video.src = url;
+  await once(video, "loadedmetadata");
+  const dur = video.duration, w = video.videoWidth, h = video.videoHeight;
+  const step = Math.max(0.5, dur / 240);
+  const k = Math.min(1, 1280 / Math.max(w, h));
+  grab.width = Math.round(w * k); grab.height = Math.round(h * k);
+  const frames = [];
+  state = {kind: "video", frames, duration: dur};
+  for (let t = Math.min(0.05, dur / 2); t < dur && my === runId; t += step) {
+    video.currentTime = Math.min(t, Math.max(0, dur - 0.05));
+    await once(video, "seeked");
+    gctx.drawImage(video, 0, 0, grab.width, grab.height);
+    const dets = await detect(grab, grab.width, grab.height);
+    frames.push({t, dets: dets.map(b => ({...b, x1: b.x1 / k, y1: b.y1 / k, x2: b.x2 / k, y2: b.y2 / k}))});
+    status(`${name} · frame ${frames.length} of ${Math.ceil(dur / step)}`);
+    if (frames.length % 4 === 1) renderVideoPanel();
+  }
+  if (my !== runId) return;
+  renderVideoPanel();
+  video.currentTime = 0;
+  status(`${name} · ${frames.length} frames checked · press play`);
+}
+
+video.addEventListener("timeupdate", drawOverlay);
+video.addEventListener("seeked", drawOverlay);
+if (video.requestVideoFrameCallback) {
+  const tick = () => { drawOverlay(); video.requestVideoFrameCallback(tick); };
+  video.requestVideoFrameCallback(tick);
+}
+$("timeline").addEventListener("click", e => {
+  if (!state || state.kind !== "video") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  video.currentTime = Math.max(0, Math.min(state.duration - 0.05, (e.clientX - r.left) / r.width * state.duration));
+});
+
+// ---------- inputs ----------
+async function guarded(fn) {
+  if (!session) { status("The model is still loading…"); return; }
+  try { await fn(); } catch (e) { setVerdict("idle", "Could not read that file", String(e.message || e)); status(""); }
+}
+
+$("file").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  document.querySelectorAll(".samples button").forEach(b => b.setAttribute("aria-pressed", "false"));
+  guarded(async () => {
+    if (f.type.startsWith("video/")) await runVideo(URL.createObjectURL(f), f.name);
+    else await runImage(await createImageBitmap(f, {imageOrientation: "from-image"}), f.name);
+  });
+  e.target.value = "";
+});
+
+for (const [id, out, lab] of [["fconf", "fOut", "fire"], ["sconf", "sOut", "smoke"]]) {
+  $(id).addEventListener("input", e => {
+    th[lab] = +e.target.value; $(out).textContent = th[lab].toFixed(2);
+    if (!state) return;
+    if (state.kind === "image") renderImage(); else renderVideoPanel();
+  });
+}
+
+$("tiles").addEventListener("change", () => {
+  const on = document.querySelector('.samples button[aria-pressed="true"]');
+  if (state && state.kind === "image" && state.rerun) guarded(state.rerun);
+  else if (on && state && state.kind === "image") on.click();
+});
+
+const blobs = new Map();
+const getBlob = u => {
+  if (!blobs.has(u)) blobs.set(u, fetch(u).then(r => { if (!r.ok) throw new Error(u + ": HTTP " + r.status); return r.blob(); }));
+  return blobs.get(u);
+};
+const sbox = $("samples");
+SAMPLES.forEach(s => {
+  const b = document.createElement("button"), im = document.createElement("img"), cap = document.createElement("small");
+  b.type = "button"; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", s.label);
+  im.alt = ""; cap.textContent = s.label; b.append(im, cap); sbox.append(b);
+  getBlob(s.thumb).then(bl => { im.src = URL.createObjectURL(bl); }).catch(() => {});
+  b.addEventListener("click", () => {
+    sbox.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true");
+    guarded(async () => {
+      const blob = await getBlob(s.src);
+      if (s.video) await runVideo(URL.createObjectURL(blob), s.label);
+      else await runImage(await createImageBitmap(blob), s.label);
+    });
+  });
+});
+
+loadModel().then(() => { status(""); sbox.querySelector("button")?.click(); })
+  .catch(e => { setVerdict("idle", "The model could not start", String(e.message || e)); status(""); });
+}
+</script>
+</body>
+</html>
