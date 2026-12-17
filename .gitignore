@@ -1,0 +1,6 @@
+runs/
+datasets/
+__pycache__/
+*.pyc
+yolo26*.pt
+yolo11*.pt

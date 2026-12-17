@@ -1,0 +1,21 @@
+# Core
+ultralytics>=8.4.0          # YOLO26 / YOLO11 (installs PyTorch)
+opencv-python>=4.8
+numpy
+pyyaml
+requests
+
+# Web app
+gradio>=6.0
+
+# Dataset download / conversion
+huggingface_hub>=0.24
+pyarrow>=14
+
+# H.264 output videos that play in browsers and phones (bundled ffmpeg)
+imageio-ffmpeg>=0.5
+
+# ONNX export and inference (optional)
+onnx>=1.15
+onnxslim
+onnxruntime>=1.17

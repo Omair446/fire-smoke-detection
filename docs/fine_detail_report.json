@@ -1,0 +1,10 @@
+{
+  "what": "Image-level rates, normal vs fine detail (tiles), stage-1 YOLO26n at 416 px",
+  "sample": "1,000 images drawn at random (seed 7, same mix of fire/smoke/both/none) from the 4,306-image D-Fire test split; 259 contain fire, 466 contain neither fire nor smoke",
+  "thresholds": {"fire": 0.25, "smoke": 0.35, "tile_fire": 0.30, "tile_support_full_frame_fire": 0.10},
+  "format": "caught (detection rate) / false-alarm rate",
+  "normal": {"fire": "82.6% / 1.8%", "smoke": "61.1% / 3.7%", "any": "69.9% / 3.4%"},
+  "tiles_without_support_check": {"fire": "91.5% / 4.6%", "smoke": "61.1% / 3.7%", "any": "71.7% / 5.8%"},
+  "fine_detail_shipped": {"fire": "89.6% / 3.1%", "smoke": "61.1% / 3.7%", "any": "71.0% / 4.3%"},
+  "rejected": "tiles that also looked for smoke: smoke false alarms rose from 3.7% to 15.7%"
+}

@@ -1,0 +1,234 @@
+{
+  "weights": "weights/fire_smoke_yolo26n.pt",
+  "split": "test",
+  "imgsz": 416,
+  "detection": {
+    "precision": 0.6348,
+    "recall": 0.5378,
+    "mAP50": 0.5788,
+    "mAP50-95": 0.2962,
+    "per_class": {
+      "smoke": {
+        "precision": 0.6755,
+        "recall": 0.5837,
+        "mAP50": 0.6298,
+        "mAP50-95": 0.344
+      },
+      "fire": {
+        "precision": 0.5941,
+        "recall": 0.492,
+        "mAP50": 0.5278,
+        "mAP50-95": 0.2483
+      }
+    },
+    "speed_ms_per_image": {
+      "preprocess": 0.32,
+      "inference": 20.81,
+      "loss": 0.0,
+      "postprocess": 0.16
+    }
+  },
+  "image_level": {
+    "images": 4306,
+    "images_with_fire": 1115,
+    "images_with_smoke": 2081,
+    "images_without_fire_or_smoke": 2005,
+    "thresholds": {
+      "0.2": {
+        "fire": {
+          "detection_rate": 0.8852,
+          "false_alarm_rate": 0.0244,
+          "precision": 0.9268,
+          "f1": 0.9055,
+          "tp": 987,
+          "fp": 78,
+          "fn": 128,
+          "tn": 3113
+        },
+        "smoke": {
+          "detection_rate": 0.7689,
+          "false_alarm_rate": 0.1047,
+          "precision": 0.8729,
+          "f1": 0.8176,
+          "tp": 1600,
+          "fp": 233,
+          "fn": 481,
+          "tn": 1992
+        },
+        "any": {
+          "detection_rate": 0.8136,
+          "false_alarm_rate": 0.0948,
+          "precision": 0.9079,
+          "f1": 0.8581,
+          "tp": 1872,
+          "fp": 190,
+          "fn": 429,
+          "tn": 1815
+        }
+      },
+      "0.25": {
+        "fire": {
+          "detection_rate": 0.8475,
+          "false_alarm_rate": 0.016,
+          "precision": 0.9488,
+          "f1": 0.8953,
+          "tp": 945,
+          "fp": 51,
+          "fn": 170,
+          "tn": 3140
+        },
+        "smoke": {
+          "detection_rate": 0.7131,
+          "false_alarm_rate": 0.0742,
+          "precision": 0.8999,
+          "f1": 0.7957,
+          "tp": 1484,
+          "fp": 165,
+          "fn": 597,
+          "tn": 2060
+        },
+        "any": {
+          "detection_rate": 0.7692,
+          "false_alarm_rate": 0.0633,
+          "precision": 0.9331,
+          "f1": 0.8433,
+          "tp": 1770,
+          "fp": 127,
+          "fn": 531,
+          "tn": 1878
+        }
+      },
+      "0.3": {
+        "fire": {
+          "detection_rate": 0.8009,
+          "false_alarm_rate": 0.011,
+          "precision": 0.9623,
+          "f1": 0.8742,
+          "tp": 893,
+          "fp": 35,
+          "fn": 222,
+          "tn": 3156
+        },
+        "smoke": {
+          "detection_rate": 0.655,
+          "false_alarm_rate": 0.0571,
+          "precision": 0.9148,
+          "f1": 0.7634,
+          "tp": 1363,
+          "fp": 127,
+          "fn": 718,
+          "tn": 2098
+        },
+        "any": {
+          "detection_rate": 0.7279,
+          "false_alarm_rate": 0.0464,
+          "precision": 0.9474,
+          "f1": 0.8233,
+          "tp": 1675,
+          "fp": 93,
+          "fn": 626,
+          "tn": 1912
+        }
+      },
+      "0.35": {
+        "fire": {
+          "detection_rate": 0.7345,
+          "false_alarm_rate": 0.006,
+          "precision": 0.9773,
+          "f1": 0.8387,
+          "tp": 819,
+          "fp": 19,
+          "fn": 296,
+          "tn": 3172
+        },
+        "smoke": {
+          "detection_rate": 0.6045,
+          "false_alarm_rate": 0.0404,
+          "precision": 0.9332,
+          "f1": 0.7337,
+          "tp": 1258,
+          "fp": 90,
+          "fn": 823,
+          "tn": 2135
+        },
+        "any": {
+          "detection_rate": 0.6914,
+          "false_alarm_rate": 0.0284,
+          "precision": 0.9654,
+          "f1": 0.8058,
+          "tp": 1591,
+          "fp": 57,
+          "fn": 710,
+          "tn": 1948
+        }
+      },
+      "0.5": {
+        "fire": {
+          "detection_rate": 0.4691,
+          "false_alarm_rate": 0.0009,
+          "precision": 0.9943,
+          "f1": 0.6374,
+          "tp": 523,
+          "fp": 3,
+          "fn": 592,
+          "tn": 3188
+        },
+        "smoke": {
+          "detection_rate": 0.4339,
+          "false_alarm_rate": 0.0198,
+          "precision": 0.9535,
+          "f1": 0.5964,
+          "tp": 903,
+          "fp": 44,
+          "fn": 1178,
+          "tn": 2181
+        },
+        "any": {
+          "detection_rate": 0.5276,
+          "false_alarm_rate": 0.0095,
+          "precision": 0.9846,
+          "f1": 0.687,
+          "tp": 1214,
+          "fp": 19,
+          "fn": 1087,
+          "tn": 1986
+        }
+      }
+    },
+    "operating_point": {
+      "fire_conf": 0.25,
+      "smoke_conf": 0.35,
+      "fire": {
+        "detection_rate": 0.8475,
+        "false_alarm_rate": 0.016,
+        "precision": 0.9488,
+        "f1": 0.8953,
+        "tp": 945,
+        "fp": 51,
+        "fn": 170,
+        "tn": 3140
+      },
+      "smoke": {
+        "detection_rate": 0.6045,
+        "false_alarm_rate": 0.0404,
+        "precision": 0.9332,
+        "f1": 0.7337,
+        "tp": 1258,
+        "fp": 90,
+        "fn": 823,
+        "tn": 2135
+      },
+      "any": {
+        "detection_rate": 0.7075,
+        "false_alarm_rate": 0.0359,
+        "precision": 0.9576,
+        "f1": 0.8138,
+        "tp": 1628,
+        "fp": 72,
+        "fn": 673,
+        "tn": 1933
+      }
+    }
+  },
+  "tiles": false
+}
